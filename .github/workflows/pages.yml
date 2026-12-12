@@ -19,7 +19,7 @@ permissions:
   contents: read
 jobs:
   monitor:
-    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.repository == 'teamprotofelix/MOIP_Gateway') || (github.event_name == 'workflow_dispatch' && inputs.observe && (github.repository == 'teamprotofelix/MOIP_Gateway' || github.repository == 'teamprotofelix/MOIP_Gateway_PR')))
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.repository == 'teamprotofelix/MOIP_Gateway') || (github.event_name == 'push' && github.repository == 'teamprotofelix/MOIP_Gateway_PR' && contains(github.event.head_commit.message, '[observe-preview]')) || (github.event_name == 'workflow_dispatch' && inputs.observe && (github.repository == 'teamprotofelix/MOIP_Gateway' || github.repository == 'teamprotofelix/MOIP_Gateway_PR')))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -180,7 +180,7 @@ jobs:
         with:
           path: dist
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -205,7 +205,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   verify-preview:
-    if: github.repository == 'teamprotofelix/MOIP_Gateway_PR' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: always() && needs.deploy.result == 'success' && needs.build.result == 'success' && github.repository == 'teamprotofelix/MOIP_Gateway_PR' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [deploy, build]
     runs-on: ubuntu-24.04
     permissions:
